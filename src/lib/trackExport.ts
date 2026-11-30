@@ -13,7 +13,7 @@ const toTime = (value: string | undefined) => {
  * com o botão de filtro da tabela (~3 caracteres), por isso a folga extra.
  */
 // Mínimo 10: o exceljs não grava largura 9 (seu padrão) e o Excel cairia no padrão dele (8,43).
-export const headerWidth = (header: string) => Math.max(10, Math.ceil(header.length * 1.2) + 4);
+export const headerWidth = (header: string) => Math.max(10, Math.ceil(header.length * 1.25) + 5);
 
 /** Largura (em caracteres do Excel) que cabe o título e o maior texto da coluna, nomes em caixa alta incluídos. */
 export const fitWidth = (header: string, values: string[]) =>
