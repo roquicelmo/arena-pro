@@ -62,10 +62,34 @@ describe('registerAthlete', () => {
     await expect(registerAthlete(user, 'e1', { athleteId: 'a1', category: 'PEZEIRO' })).rejects.toMatchObject({ status: 409 });
   });
 
-  it('inscrição ativa repetida = 409', async () => {
+  it('inscrição ativa repetida na mesma categoria = 409', async () => {
     prisma.athlete.findFirst.mockResolvedValue({ id: 'a1' });
     prisma.eventRegistration.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE' });
-    await expect(registerAthlete(user, 'e1', { athleteId: 'a1', category: 'CABECEIRO' })).rejects.toMatchObject({ status: 409 });
+    await expect(registerAthlete(user, 'e1', { athleteId: 'a1', category: 'CABECEIRO' })).rejects.toMatchObject({
+      status: 409,
+      message: 'Este atleta já está inscrito como cabeceiro nesta prova.',
+    });
+  });
+
+  it('o mesmo atleta entra como pezeiro mesmo já inscrito como cabeceiro (busca pela categoria)', async () => {
+    prisma.athlete.findFirst.mockResolvedValue({ id: 'a1' });
+    prisma.eventRegistration.findUnique.mockResolvedValue(null);
+    prisma.eventRegistration.create.mockResolvedValue({ id: 'r2' });
+    await registerAthlete(user, 'e1', { athleteId: 'a1', category: 'PEZEIRO' });
+    expect(prisma.eventRegistration.findUnique).toHaveBeenCalledWith({
+      where: { eventId_athleteId_category: { eventId: 'e1', athleteId: 'a1', category: 'PEZEIRO' } },
+    });
+    expect(prisma.eventRegistration.create.mock.calls[0][0].data).toEqual({ eventId: 'e1', athleteId: 'a1', category: 'PEZEIRO' });
+  });
+
+  it('reativa a inscrição cancelada da mesma categoria sem trocar a categoria', async () => {
+    prisma.athlete.findFirst.mockResolvedValue({ id: 'a1' });
+    prisma.eventRegistration.findUnique.mockResolvedValue({ id: 'r1', status: 'CANCELLED' });
+    await registerAthlete(user, 'e1', { athleteId: 'a1', category: 'PEZEIRO' });
+    const { where, data } = prisma.eventRegistration.update.mock.calls[0][0];
+    expect(where).toEqual({ id: 'r1' });
+    expect(data).toMatchObject({ status: 'ACTIVE', cancelledAt: null });
+    expect(data).not.toHaveProperty('category');
   });
 });
 
@@ -96,6 +120,21 @@ describe('generateDraw', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(tx.draw.create.mock.calls[0][0].data.version).toBe(3);
     expect(tx.event.update).toHaveBeenCalledWith({ where: { id: 'e1' }, data: { status: 'DRAWN' } });
+  });
+
+  it('atleta inscrito nas duas categorias nunca faz dupla consigo mesmo', async () => {
+    tx.draw.findFirst.mockResolvedValue(null);
+    tx.eventRegistration.findMany.mockResolvedValue([
+      ...registrations,
+      { category: 'CABECEIRO', athlete: athlete('x') },
+      { category: 'PEZEIRO', athlete: athlete('x') },
+    ]);
+    tx.draw.create.mockResolvedValue({ id: 'd1', version: 1 });
+    await generateDraw(user, 'e1', config);
+    const runs = tx.draw.create.mock.calls[0][0].data.runs.create as { headAthleteId: string; heelAthleteId: string }[];
+    expect(runs.some((r) => r.headAthleteId === 'x')).toBe(true);
+    expect(runs.some((r) => r.heelAthleteId === 'x')).toBe(true);
+    expect(runs.filter((r) => r.headAthleteId === r.heelAthleteId)).toEqual([]);
   });
 
   it('colisão de versão (P2002) vira 409 claro', async () => {
