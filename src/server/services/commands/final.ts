@@ -30,7 +30,7 @@ async function lockLatestDraw(tx: Tx, eventId: string) {
 
 /**
  * Fecha a classificatória e monta a final no mesmo sorteio: uma corrida de 1 boi por
- * dupla classificada, da pior para a melhor média (empate sorteado), numerada depois
+ * dupla classificada, da menor para a maior média (empate sorteado), numerada depois
  * da última corrida. As corridas sem tempo completo ficam sem aproveitamento (ABSENT).
  */
 export async function closeQualifying(user: ScopeUser, eventId: string, cutTime: number | null, random: () => number = Math.random) {

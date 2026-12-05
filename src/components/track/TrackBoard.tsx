@@ -89,7 +89,7 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
           <Button variant="ghost" disabled={locked} onClick={onClearAllTimes}><Eraser className="h-4 w-4" aria-hidden="true" /> Limpar tempos</Button>
         </div>
       </div>
-      {closed && !locked && <p role="status" className="rounded-ui bg-highlight px-3 py-2 text-sm font-semibold text-ink-strong">Classificatória fechada: só os tempos da final podem ser lançados. Para corrigir a classificatória, reabra-a na aba Resultado.</p>}
+      {closed && !locked && <p role="status" className="rounded-ui bg-highlight px-3 py-2 text-sm font-semibold text-ink-strong">Classificatória fechada: lance os tempos da final na aba Final. Para corrigir a classificatória, reabra-a na aba Resultado.</p>}
       {locked && <p role="status" className="rounded-ui bg-success-soft px-3 py-2 text-sm font-semibold text-success">Resultado publicado: os tempos estão bloqueados.</p>}
       <p className="text-xs text-ink-muted">Teclado: <kbd>Enter</kbd> avança para o próximo tempo · <kbd>N</kbd> marca NT · <kbd>Esc</kbd> desfaz a edição do campo.</p>
 
@@ -99,7 +99,7 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
           <section key={b} className="min-w-0 overflow-hidden rounded-ui border border-line bg-surface" aria-label={batteryName(b)}
             style={{ '--track-times': trackTimesWidth(maxBulls) } as CSSProperties}>
             <h2 className="bg-nav px-3 py-2 font-display text-base font-bold uppercase tracking-wide text-ink-strong">
-              {b === finalBattery ? 'Final · 1 boi, da pior para a melhor média' : `Bateria ${b}${crosses.length === 1 ? ` · ${crosses[0]}` : ''}`}
+              {b === finalBattery ? 'Final · 1 boi, da menor para a maior média' : `Bateria ${b}${crosses.length === 1 ? ` · ${crosses[0]}` : ''}`}
             </h2>
             <TrackHeader maxBulls={maxBulls} />
             <ol className="divide-y divide-line">

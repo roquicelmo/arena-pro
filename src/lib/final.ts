@@ -5,7 +5,7 @@ import { truncateThousandths } from './average';
  * Regras da final (pedido do cliente, 2026-12-05):
  * - vai à final toda corrida da classificatória com tempo completo; com tempo de corte,
  *   só as de média até o corte. NT e corridas sem tempo ficam "sem aproveitamento";
- * - a final corre da pior para a melhor média; empate na média = ordem sorteada;
+ * - a final corre da menor para a maior média; empate na média = ordem sorteada;
  * - cada dupla corre 1 boi; resultado = (média da classificatória + tempo da final) ÷ 2,
  *   menor vence; NT na final fica atrás de todos;
  * - empate na final é resolvido no papel (o sistema só mostra a mesma posição);
@@ -29,7 +29,7 @@ export function selectFinalists<T extends QualifyingEntry>(entries: T[], cutTime
   const inCut = withTime.filter((e) => cutKey === null || key(e.average) <= cutKey);
   const outOfCut = withTime.filter((e) => cutKey !== null && key(e.average) > cutKey);
   // Embaralha e depois ordena (sort estável): empates ficam em ordem sorteada.
-  const finalists = shuffle(inCut, random).sort((a, b) => key(b.average) - key(a.average));
+  const finalists = shuffle(inCut, random).sort((a, b) => key(a.average) - key(b.average));
   return { finalists, outOfCut, noScore };
 }
 

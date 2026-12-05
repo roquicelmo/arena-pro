@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('closeQualifying', () => {
-  it('cria a final de 1 boi, da pior para a melhor média, depois da última corrida', async () => {
+  it('cria a final de 1 boi, da menor para a maior média, depois da última corrida', async () => {
     tx.run.findMany.mockResolvedValue([
       qRun('a', 1, { totalTime: '17.00' }), // média 8,5
       qRun('b', 2, { status: 'ELIMINATED', isNt: true }),
@@ -38,8 +38,8 @@ describe('closeQualifying', () => {
     ]);
     await expect(closeQualifying(user, 'e1', null)).resolves.toEqual({ finalists: 2 });
     const data = tx.run.createMany.mock.calls[0][0].data;
-    expect(data.map((r: { qualifyingRunId: string; runNumber: number }) => [r.qualifyingRunId, r.runNumber])).toEqual([['c', 5], ['a', 6]]);
-    expect(data[0]).toMatchObject({ numberOfBulls: 1, stage: 'FINAL', phase: 3, battery: 3, headAthleteId: 'hc', heelAthleteId: 'pc' });
+    expect(data.map((r: { qualifyingRunId: string; runNumber: number }) => [r.qualifyingRunId, r.runNumber])).toEqual([['a', 5], ['c', 6]]);
+    expect(data[0]).toMatchObject({ numberOfBulls: 1, stage: 'FINAL', phase: 3, battery: 3, headAthleteId: 'ha', heelAthleteId: 'pa' });
     expect(tx.run.updateMany.mock.calls[0][0]).toMatchObject({ where: { stage: 'QUALIFYING', status: { in: ['PENDING', 'IN_PROGRESS'] } }, data: { status: 'ABSENT' } });
     expect(tx.draw.update.mock.calls[0][0].data).toMatchObject({ qualifyingClosedAt: expect.any(Date), finalCutTime: null });
   });

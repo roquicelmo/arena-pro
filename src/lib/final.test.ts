@@ -17,16 +17,16 @@ describe('selectFinalists', () => {
     { id: 'e', average: 12 },
   ];
 
-  it('sem corte: todos com tempo vão à final, da pior para a melhor média', () => {
+  it('sem corte: todos com tempo vão à final, da menor para a maior média', () => {
     const { finalists, outOfCut, noScore } = selectFinalists(entries, null);
-    expect(finalists.map((e) => e.id)).toEqual(['e', 'c', 'd', 'a']);
+    expect(finalists.map((e) => e.id)).toEqual(['a', 'd', 'c', 'e']);
     expect(outOfCut).toEqual([]);
     expect(noScore.map((e) => e.id)).toEqual(['b']);
   });
 
   it('com corte: média até o corte entra; acima fica fora do corte', () => {
     const { finalists, outOfCut } = selectFinalists(entries, 10.25);
-    expect(finalists.map((e) => e.id)).toEqual(['c', 'd', 'a']);
+    expect(finalists.map((e) => e.id)).toEqual(['a', 'd', 'c']);
     expect(outOfCut.map((e) => e.id)).toEqual(['e']);
   });
 
@@ -40,7 +40,7 @@ describe('selectFinalists', () => {
     const tied = [{ id: 'p', average: 9 }, { id: 'q', average: 9 }, { id: 'r', average: 9 }, { id: 's', average: 11 }];
     const orders = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => selectFinalists(tied, null, seeded(seed)).finalists.map((e) => e.id).join('')));
     expect(orders.size).toBeGreaterThan(1);
-    for (const order of orders) expect(order[0]).toBe('s');
+    for (const order of orders) expect(order[3]).toBe('s');
   });
 });
 
