@@ -100,7 +100,8 @@ export const mapPersistedRuns = (runs: PersistedRun[]): Run[] => runs.map((run) 
       boi3Nt: third?.isNt ?? false,
     },
     totalTime: run.totalTime === null ? null : Number(run.totalTime),
-    mediaFinal: run.averageTime === null ? null : Number(run.averageTime),
+    // A coluna averageTime tem 2 casas (arredonda); a média exibida e classificada vem do total, que é exato.
+    mediaFinal: run.totalTime === null || run.isNt ? null : Number(run.totalTime) / Math.min(3, Math.max(1, run.numberOfBulls)),
     isNt: run.isNt,
   };
 });

@@ -4,10 +4,10 @@ import type { Run } from '../../types/roping';
 import { cn } from '../ui';
 import { TimeCell } from './TimeCell';
 import { TRACK_BULLS, TRACK_GRID } from './trackGrid';
+import { formatTime as fmt } from '../../lib/average';
 
 type Bull = 1 | 2 | 3;
 const hc = (n: number) => n.toFixed(1).replace('.', ',');
-const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toFixed(2).replace('.', ','));
 
 
 interface Props {

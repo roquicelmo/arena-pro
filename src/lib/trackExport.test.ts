@@ -60,7 +60,8 @@ describe('buildTrackWorkbook', () => {
     expect(row.getCell(4).alignment?.horizontal).toBe('left');
     expect(row.getCell(10).value).toBe(8.34);
     expect(row.getCell(11).value).toBe(8.23);
-    expect(row.getCell(14).numFmt).toBe('0.00');
+    expect(row.getCell(14).numFmt).toBe('0.00#');
+    expect(row.getCell(14).value).toBe(8.285);
     expect(row.getCell(5).numFmt).toBe('0.0');
   });
 

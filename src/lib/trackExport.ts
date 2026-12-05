@@ -1,5 +1,6 @@
 import type { Alignment, Workbook } from 'exceljs';
 import type { Run } from '../types/roping';
+import { truncateTo3 } from './average';
 
 /** Converte o tempo digitado ("8.34", "8,34", "") em número; vazio ou inválido = null. */
 const toTime = (value: string | undefined) => {
@@ -52,7 +53,8 @@ export function buildTrackWorkbook(ExcelJS: { Workbook: new () => Workbook }, ru
     num('Boi 2', 't2', '0.00'),
     num('Boi 3', 't3', '0.00'),
     num('Total', 'total', '0.00'),
-    num('Média', 'media', '0.00'),
+    // 0.00# mostra a 3ª casa quando existe; o valor já vem cortado (sem arredondar).
+    num('Média', 'media', '0.00#'),
     num('NT', 'nt'),
   ];
 
@@ -70,7 +72,7 @@ export function buildTrackWorkbook(ExcelJS: { Workbook: new () => Workbook }, ru
     r.bois >= 2 ? (r.times.boi2Nt ? 'NT' : toTime(r.times.boi2)) : null,
     r.bois >= 3 ? (r.times.boi3Nt ? 'NT' : toTime(r.times.boi3)) : null,
     r.isNt ? null : r.totalTime ?? null,
-    r.isNt ? null : r.mediaFinal ?? null,
+    r.isNt || r.mediaFinal === null || r.mediaFinal === undefined ? null : truncateTo3(r.mediaFinal),
     r.isNt ? 'Sim' : '',
   ]);
 
