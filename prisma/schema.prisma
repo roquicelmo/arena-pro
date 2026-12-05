@@ -237,7 +237,8 @@ model EventRegistration {
   event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
   athlete Athlete @relation(fields: [athleteId], references: [id])
 
-  @@unique([eventId, athleteId])
+  // Um atleta pode entrar nas duas categorias da mesma prova, uma vez em cada.
+  @@unique([eventId, athleteId, category])
   @@index([eventId, status])
 }
 

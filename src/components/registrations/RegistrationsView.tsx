@@ -22,6 +22,9 @@ const STEPS: { category: Category; label: string; plural: string; short: string 
   { category: 'PEZEIRO', label: 'Pezeiros', plural: 'pezeiros', short: 'pezeiro' },
 ];
 
+/** Chave de uma inscrição: o mesmo atleta pode ter uma por categoria. */
+const keyOf = (athleteId: string, category: Category) => `${athleteId}:${category}`;
+
 const hc = (value: number | undefined) => (value === undefined ? '—' : value.toFixed(1).replace('.', ','));
 const handicapFor = (athlete: Competitor, category: Category) =>
   category === 'CABECEIRO' ? athlete.headHandicap : athlete.heelHandicap;
@@ -29,38 +32,41 @@ const handicapFor = (athlete: Competitor, category: Category) =>
 /**
  * Inscrição em duas etapas (cabeceiros, depois pezeiros): à esquerda os atletas
  * disponíveis, à direita os inscritos da etapa. Um clique na linha inscreve ou
- * cancela. Cada atleta tem uma única inscrição por prova, então quem já entrou
- * numa categoria some da lista da outra.
+ * cancela. O mesmo atleta pode entrar nas duas categorias (uma vez em cada):
+ * quem já está na outra continua disponível, marcado com a outra categoria.
  */
 export function RegistrationsView({ eventId, registrations, athletes }: Props) {
   const confirm = useConfirm();
   const [stepIndex, setStepIndex] = useState(0);
   const [search, setSearch] = useState('');
-  /** Inscrições enviadas e ainda não refletidas pelo servidor (id do atleta → categoria). */
+  /** Inscrições enviadas e ainda não refletidas pelo servidor (chave atleta:categoria → categoria). */
   const [pending, setPending] = useState<Map<string, Category>>(() => new Map());
   const [cancelling, setCancelling] = useState<Set<string>>(() => new Set());
   const step = STEPS[stepIndex];
 
-  const registeredIds = useMemo(() => new Set(registrations.map((r) => r.athlete.id)), [registrations]);
+  const registeredKeys = useMemo(() => new Set(registrations.map((r) => keyOf(r.athlete.id, r.category))), [registrations]);
   const counts = useMemo(() => {
     const result: Record<Category, number> = { CABECEIRO: 0, PEZEIRO: 0 };
     for (const r of registrations) if (!cancelling.has(r.registrationId)) result[r.category] += 1;
-    for (const [id, category] of pending) if (!registeredIds.has(id)) result[category] += 1;
+    for (const [key, category] of pending) if (!registeredKeys.has(key)) result[category] += 1;
     return result;
-  }, [registrations, pending, cancelling, registeredIds]);
+  }, [registrations, pending, cancelling, registeredKeys]);
 
+  const otherStep = STEPS.find((s) => s.category !== step.category)!;
   const inStep = registrations.filter((r) => r.category === step.category && !cancelling.has(r.registrationId));
-  const pendingInStep = athletes.filter((a) => pending.get(a.id) === step.category && !registeredIds.has(a.id));
+  const pendingInStep = athletes.filter((a) => pending.has(keyOf(a.id, step.category)) && !registeredKeys.has(keyOf(a.id, step.category)));
   const available = useMemo(() => {
     const q = normalizeName(search);
-    return athletes.filter(
-      (a) => !registeredIds.has(a.id) && !pending.has(a.id) && (!q || normalizeName([a.nome, a.apelido, a.cidade].filter(Boolean).join(' ')).includes(q)),
-    );
-  }, [athletes, registeredIds, pending, search]);
+    return athletes.filter((a) => {
+      const key = keyOf(a.id, step.category);
+      return !registeredKeys.has(key) && !pending.has(key) && (!q || normalizeName([a.nome, a.apelido, a.cidade].filter(Boolean).join(' ')).includes(q));
+    });
+  }, [athletes, registeredKeys, pending, search, step.category]);
 
   const onRegister = async (athlete: Competitor) => {
     const category = step.category;
-    setPending((current) => new Map(current).set(athlete.id, category));
+    const key = keyOf(athlete.id, category);
+    setPending((current) => new Map(current).set(key, category));
     let failure: string | null = null;
     try {
       const result = await registerAthleteAction(eventId, { athleteId: athlete.id, category });
@@ -71,7 +77,7 @@ export function RegistrationsView({ eventId, registrations, athletes }: Props) {
     if (failure) toast.error(`${athlete.nome}: ${failure}`);
     setPending((current) => {
       const next = new Map(current);
-      next.delete(athlete.id);
+      next.delete(key);
       return next;
     });
   };
@@ -119,7 +125,7 @@ export function RegistrationsView({ eventId, registrations, athletes }: Props) {
       }
     />
   ) : (
-    <EmptyState icon={Check} title="Todos já inscritos" description="Todos os atletas disponíveis já estão nesta prova." />
+    <EmptyState icon={Check} title="Todos já inscritos" description={`Todos os atletas disponíveis já estão inscritos como ${step.plural}.`} />
   );
 
   return (
@@ -184,6 +190,7 @@ export function RegistrationsView({ eventId, registrations, athletes }: Props) {
                       <span className="text-xs text-ink-muted">
                         HC {hc(handicapFor(a, step.category))}
                         {a.cidade ? ` · ${a.cidade}` : ''}
+                        {registeredKeys.has(keyOf(a.id, otherStep.category)) ? ` · já inscrito como ${otherStep.short}` : ''}
                       </span>
                     </span>
                     <UserPlus className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />

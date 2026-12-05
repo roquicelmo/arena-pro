@@ -27,7 +27,15 @@ export async function findScopedEvent(user: ScopeUser, eventId: string) {
 export const registrableAthleteScope = (user: ScopeUser, eventOwnerId: string) =>
   isAdmin(user.role) || isManager(user.role) ? {} : accessScope({ id: eventOwnerId, role: 'USER' });
 
-/** Inscreve um atleta ativo do escopo acima. Reativa inscrição cancelada; inscrição ativa repetida = 409. */
+const CATEGORY_LABEL: Record<RegistrationCategory, string> = { CABECEIRO: 'cabeceiro', PEZEIRO: 'pezeiro' };
+const duplicate = (category: RegistrationCategory) =>
+  new DomainError(`Este atleta já está inscrito como ${CATEGORY_LABEL[category]} nesta prova.`, { status: 409, field: 'athleteId' });
+
+/**
+ * Inscreve um atleta ativo do escopo acima numa categoria. O mesmo atleta pode
+ * entrar como cabeceiro e como pezeiro (uma inscrição por categoria). Reativa
+ * inscrição cancelada; inscrição ativa repetida na mesma categoria = 409.
+ */
 export async function registerAthlete(user: ScopeUser, eventId: string, input: { athleteId: string; category: RegistrationCategory }) {
   const event = await findScopedEvent(user, eventId);
   const athlete = await prisma.athlete.findFirst({
@@ -37,15 +45,15 @@ export async function registerAthlete(user: ScopeUser, eventId: string, input: {
   if (!athlete) throw new DomainError('Atleta não encontrado ou inativo.', { status: 404, field: 'athleteId' });
 
   const existing = await prisma.eventRegistration.findUnique({
-    where: { eventId_athleteId: { eventId, athleteId: athlete.id } },
+    where: { eventId_athleteId_category: { eventId, athleteId: athlete.id, category: input.category } },
   });
-  if (existing?.status === 'ACTIVE') throw new DomainError('Este atleta já está inscrito nesta prova.', { status: 409, field: 'athleteId' });
+  if (existing?.status === 'ACTIVE') throw duplicate(input.category);
 
   try {
     return await (existing
     ? prisma.eventRegistration.update({
         where: { id: existing.id },
-        data: { category: input.category, status: 'ACTIVE', cancelledAt: null, registeredAt: new Date() },
+        data: { status: 'ACTIVE', cancelledAt: null, registeredAt: new Date() },
         include: { athlete: true },
       })
     : prisma.eventRegistration.create({
@@ -53,10 +61,8 @@ export async function registerAthlete(user: ScopeUser, eventId: string, input: {
         include: { athlete: true },
       }));
   } catch (error) {
-    // Dois cliques simultâneos na primeira inscrição: a unicidade (eventId, athleteId) vira 409.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new DomainError('Este atleta já está inscrito nesta prova.', { status: 409, field: 'athleteId' });
-    }
+    // Dois cliques simultâneos na primeira inscrição: a unicidade (eventId, athleteId, category) vira 409.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw duplicate(input.category);
     throw error;
   }
 }
