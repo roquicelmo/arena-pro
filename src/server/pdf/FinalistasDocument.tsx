@@ -44,7 +44,7 @@ export interface FinalistasDocumentProps {
 
 const PER_PAGE = 28;
 
-/** Finalistas na ordem de entrada da final (pior → melhor média), com campos para tempo e resultado. */
+/** Finalistas na ordem de entrada da final (menor → maior média), com campos para tempo e resultado. */
 export function FinalistasDocument({ title, details, cutLabel, rows, generatedAt }: FinalistasDocumentProps) {
   const pages = Array.from({ length: Math.max(1, Math.ceil(rows.length / PER_PAGE)) }, (_, i) => rows.slice(i * PER_PAGE, (i + 1) * PER_PAGE));
   return (

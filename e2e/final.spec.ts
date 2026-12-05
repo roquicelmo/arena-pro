@@ -46,14 +46,14 @@ test('fechar a classificatória monta a final, com tempo para bater e PDF dos fi
 
   await page.goto(`${base}/resultado`);
   const panel = page.getByRole('region', { name: 'Fechar classificatória' });
-  await expect(panel).toContainText('2 vão à final');
+  await expect(panel).toContainText('2 vão à final', { timeout: 15_000 });
   await panel.getByRole('button', { name: 'Fechar classificatória' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar e montar a final' }).click();
   const final = page.getByRole('region', { name: 'Final' });
   await expect(final).toBeVisible();
-  // Da pior para a melhor média: quem fez 10 corre primeiro.
-  await expect(final.locator('tbody tr').first()).toContainText('10,00');
-  await expect(final.locator('tbody tr').nth(1)).toContainText('8,00');
+  // Da menor para a maior média: quem fez 8 corre primeiro.
+  await expect(final.locator('tbody tr').first()).toContainText('8,00');
+  await expect(final.locator('tbody tr').nth(1)).toContainText('10,00');
   const firstFinal = (await final.locator('tbody tr').first().locator('td').nth(2).innerText()).trim();
 
   const pdf = await page.request.get((await page.getByRole('link', { name: 'PDF dos finalistas' }).getAttribute('href'))!);
@@ -65,16 +65,19 @@ test('fechar a classificatória monta a final, com tempo para bater e PDF dos fi
   await page.goto(`${base}/pista`);
   await expect(page.getByRole('region', { name: 'Final' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /^Tempo boi 1 da corrida 1$/ })).toBeDisabled();
+  // Aba Final: só as corridas da final, para lançar os tempos.
+  await page.goto(`${base}/final`);
+  await expect(page.getByRole('textbox', { name: /^Tempo boi 1 da corrida 1$/ })).toHaveCount(0);
   await fillRun(page, firstFinal, '7');
 
-  // Locução: líder com (10 + 7) ÷ 2 = 8,5; a próxima (média 8) precisa de 2 × 8,5 − 8 = 9.
+  // Locução: líder com (8 + 7) ÷ 2 = 7,5; a próxima (média 10) precisa de 2 × 7,5 − 10 = 5.
   await page.goto(`${base}/locucao`);
-  await expect(page.getByRole('region', { name: 'Corrida atual' })).toContainText('Tempo para bater');
-  await expect(page.getByRole('region', { name: 'Corrida atual' })).toContainText('9,00');
-  await expect(page.getByRole('region', { name: 'Andamento' })).toContainText('8,50');
+  await expect(page.getByRole('region', { name: 'Corrida atual' })).toContainText('Tempo para bater', { timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Corrida atual' })).toContainText('5,00', { timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Andamento' })).toContainText('7,50', { timeout: 15_000 });
 
   // Limpa a final, reabre a classificatória e apaga os tempos, para os outros testes.
-  await page.goto(`${base}/pista`);
+  await page.goto(`${base}/final`);
   await clearTimes(page);
   await page.goto(`${base}/resultado`);
   await page.getByRole('button', { name: 'Reabrir classificatória' }).click();

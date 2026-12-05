@@ -185,7 +185,7 @@ function CloseQualifyingPanel({ qualifying, closing, onClose }: { qualifying: Ru
       <div className="grid gap-1 md:flex-1">
         <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-ink-strong"><Flag className="h-4 w-4" aria-hidden="true" /> Final</h2>
         <p className="text-sm text-ink-muted">
-          Ao fechar a classificatória, as duplas com tempo vão à final (1 boi, da pior para a melhor média).
+          Ao fechar a classificatória, as duplas com tempo vão à final (1 boi, da menor para a maior média).
           {preview && ` ${preview.finalists} ${preview.finalists === 1 ? 'vai' : 'vão'} à final · ${preview.outOfCut} fora do corte · ${preview.noScore} sem aproveitamento.`}
         </p>
       </div>

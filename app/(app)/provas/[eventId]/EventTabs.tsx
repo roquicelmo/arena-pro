@@ -9,6 +9,7 @@ const TABS = [
   { suffix: '/inscricoes', label: 'Inscrições' },
   { suffix: '/sorteio', label: 'Sorteio' },
   { suffix: '/pista', label: 'Pista' },
+  { suffix: '/final', label: 'Final' },
   { suffix: '/locucao', label: 'Locução' },
   { suffix: '/resultado', label: 'Resultado' },
 ] as const;
