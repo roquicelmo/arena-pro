@@ -10,6 +10,7 @@ import { TrackHeader, TrackRow } from './TrackRow';
 import { downloadTrackWorkbook } from '../../lib/trackExport';
 import { trackTimesWidth } from './trackGrid';
 import { formatTime } from '../../lib/average';
+import { isFinalRun } from '../../lib/final';
 
 type Bull = 1 | 2 | 3;
 
@@ -36,6 +37,9 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
     }
   };
   const current = useMemo(() => currentRunId(runs), [runs]);
+  const closed = useMemo(() => runs.some(isFinalRun), [runs]);
+  const finalBattery = useMemo(() => runs.find(isFinalRun)?.bateria, [runs]);
+  const batteryName = (b: number) => (b === finalBattery ? 'Final' : `Bateria ${b}`);
   const stats = useMemo(() => trackStats(runs), [runs]);
   const batteries = useMemo(() => [...new Set(runs.map((r) => r.bateria))].sort((a, b) => a - b), [runs]);
   const visible = useMemo(() => {
@@ -65,10 +69,10 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
   return (
     <div className="grid gap-4">
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Estatísticas da pista">
-        <StatTile label="Concluídas" value={stats.completed} hint={`de ${runs.length} corridas`} />
+        <StatTile label={stats.final ? 'Final concluídas' : 'Concluídas'} value={stats.completed} hint={`de ${stats.total} corridas`} />
         <StatTile label="NT" value={stats.nt} hint="Eliminadas" />
         <StatTile label="Restantes" value={stats.remaining} hint="Sem tempo completo" />
-        <StatTile label="Melhor média" value={stats.best === null ? '—' : formatTime(stats.best)} hint="Menor é melhor" />
+        <StatTile label={stats.final ? 'Melhor tempo da final' : 'Melhor média'} value={stats.best === null ? '—' : formatTime(stats.best)} hint="Menor é melhor" />
       </section>
 
       <div className="flex flex-col gap-3 rounded-ui border border-line bg-surface p-3 md:flex-row md:items-end">
@@ -76,7 +80,7 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
         <div className="md:w-44">
           <Select label="Bateria" value={battery} onChange={(e) => setBattery(e.target.value)}>
             <option value="">Todas</option>
-            {batteries.map((b) => <option key={b} value={b}>Bateria {b}</option>)}
+            {batteries.map((b) => <option key={b} value={b}>{batteryName(b)}</option>)}
           </Select>
         </div>
         <div className="flex flex-wrap gap-2 md:ml-auto">
@@ -85,20 +89,21 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
           <Button variant="ghost" disabled={locked} onClick={onClearAllTimes}><Eraser className="h-4 w-4" aria-hidden="true" /> Limpar tempos</Button>
         </div>
       </div>
+      {closed && !locked && <p role="status" className="rounded-ui bg-highlight px-3 py-2 text-sm font-semibold text-ink-strong">Classificatória fechada: só os tempos da final podem ser lançados. Para corrigir a classificatória, reabra-a na aba Resultado.</p>}
       {locked && <p role="status" className="rounded-ui bg-success-soft px-3 py-2 text-sm font-semibold text-success">Resultado publicado: os tempos estão bloqueados.</p>}
       <p className="text-xs text-ink-muted">Teclado: <kbd>Enter</kbd> avança para o próximo tempo · <kbd>N</kbd> marca NT · <kbd>Esc</kbd> desfaz a edição do campo.</p>
 
       {grouped.map(([b, items]) => {
         const crosses = [...new Set(items.map((r) => r.cruzamento))];
         return (
-          <section key={b} className="min-w-0 overflow-hidden rounded-ui border border-line bg-surface" aria-label={`Bateria ${b}`}
+          <section key={b} className="min-w-0 overflow-hidden rounded-ui border border-line bg-surface" aria-label={batteryName(b)}
             style={{ '--track-times': trackTimesWidth(maxBulls) } as CSSProperties}>
             <h2 className="bg-nav px-3 py-2 font-display text-base font-bold uppercase tracking-wide text-ink-strong">
-              Bateria {b}{crosses.length === 1 ? ` · ${crosses[0]}` : ''}
+              {b === finalBattery ? 'Final · 1 boi, da pior para a melhor média' : `Bateria ${b}${crosses.length === 1 ? ` · ${crosses[0]}` : ''}`}
             </h2>
             <TrackHeader maxBulls={maxBulls} />
             <ol className="divide-y divide-line">
-              {items.map((run) => <TrackRow key={run.id} run={run} current={run.id === current} disabled={locked} maxBulls={maxBulls} onUpdateTime={onUpdateTime} />)}
+              {items.map((run) => <TrackRow key={run.id} run={run} current={run.id === current} disabled={locked || (closed && !isFinalRun(run))} maxBulls={maxBulls} onUpdateTime={onUpdateTime} />)}
             </ol>
           </section>
         );

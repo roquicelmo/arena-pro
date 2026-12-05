@@ -13,6 +13,25 @@ const isInScope = async (user: ScopeUser, eventId: string) => {
   return Boolean(event);
 };
 
+export interface FinalInfo {
+  /** Classificatória fechada (a final existe). */
+  closed: boolean;
+  cutTime: number | null;
+}
+
+/** Corridas do sorteio vigente e a situação da final. Fora do escopo: null. */
+export const getLatestDrawWithFinal = async (user: ScopeUser, eventId: string): Promise<{ runs: Run[]; final: FinalInfo } | null> => {
+  if (!(await isInScope(user, eventId))) return null;
+  const [latest] = await findDrawsRaw(eventId, { take: 1 });
+  return {
+    runs: latest ? mapPersistedRuns(latest.runs) : [],
+    final: {
+      closed: Boolean(latest?.qualifyingClosedAt),
+      cutTime: latest?.finalCutTime == null ? null : Number(latest.finalCutTime),
+    },
+  };
+};
+
 export const getLatestDrawRuns = async (user: ScopeUser, eventId: string): Promise<Run[] | null> => {
   if (!(await isInScope(user, eventId))) return null;
   const [latest] = await findDrawsRaw(eventId, { take: 1 });

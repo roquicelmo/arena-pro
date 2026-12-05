@@ -1,6 +1,7 @@
 import type { Competitor, Run } from '../types/roping';
 import type { EventSummary } from '../types/events';
 import type { ArenaOption } from '../types/arenas';
+import { finalResult } from './final';
 
 export interface PersistedAthlete {
   id: string;
@@ -30,6 +31,8 @@ export interface PersistedRun {
   totalTime: number | string | null;
   averageTime: number | string | null;
   isNt: boolean;
+  stage?: 'QUALIFYING' | 'FINAL';
+  qualifyingRunId?: string | null;
   headAthlete: PersistedAthlete;
   heelAthlete: PersistedAthlete;
   times: Array<{ bullNumber: number; timeSeconds: number | string | null; isNt: boolean }>;
@@ -68,7 +71,16 @@ export const toCompetitor = (athlete: PersistedAthlete, role: 'head' | 'heel' = 
   };
 };
 
-export const mapPersistedRuns = (runs: PersistedRun[]): Run[] => runs.map((run) => {
+const bullsOf = (run: PersistedRun) => Math.min(3, Math.max(1, run.numberOfBulls)) as 1 | 2 | 3;
+// A coluna averageTime tem 2 casas (arredonda); a média exibida e classificada vem do total, que é exato.
+const averageOf = (run: PersistedRun) => (run.totalTime === null || run.isNt ? null : Number(run.totalTime) / bullsOf(run));
+
+export const mapPersistedRuns = (runs: PersistedRun[]): Run[] => {
+  const averages = new Map(runs.map((run) => [run.id, averageOf(run)]));
+  return runs.map((run) => mapRun(run, averages));
+};
+
+function mapRun(run: PersistedRun, averages: Map<string, number | null>): Run {
   const headGroup = run.headGroup ?? '?';
   const heelGroup = run.heelGroup ?? '?';
   const persistedTimes = new Map(run.times.map((time) => [time.bullNumber, time]));
@@ -76,21 +88,24 @@ export const mapPersistedRuns = (runs: PersistedRun[]): Run[] => runs.map((run) 
   const first = boiTime(1);
   const second = boiTime(2);
   const third = boiTime(3);
+  const isFinal = run.stage === 'FINAL';
+  const media = averageOf(run);
+  const qualifyingAverage = isFinal && run.qualifyingRunId ? averages.get(run.qualifyingRunId) ?? null : null;
   return {
     id: run.id,
     numero: run.runNumber,
     fase: run.phase,
-    faseLabel: `Fase ${run.phase}: Cabeceiros ${headGroup} × Pezeiros ${heelGroup}`,
+    faseLabel: isFinal ? 'Final' : `Fase ${run.phase}: Cabeceiros ${headGroup} × Pezeiros ${heelGroup}`,
     bateria: run.battery,
-    bateriaLabel: `Bateria ${run.battery}`,
-    cruzamento: `${headGroup} × ${heelGroup}`,
+    bateriaLabel: isFinal ? 'Final' : `Bateria ${run.battery}`,
+    cruzamento: isFinal ? 'Final' : `${headGroup} × ${heelGroup}`,
     rodada: run.round,
     cabeceiro: toCompetitor(run.headAthlete, 'head'),
     pezeiro: toCompetitor(run.heelAthlete, 'heel'),
     cabeceiroGrupo: headGroup,
     pezeiroGrupo: heelGroup,
     shc: Number(run.combinedHandicap),
-    bois: Math.min(3, Math.max(1, run.numberOfBulls)) as 1 | 2 | 3,
+    bois: bullsOf(run),
     times: {
       boi1: first?.timeSeconds === null || first?.timeSeconds === undefined ? '' : String(first.timeSeconds),
       boi2: second?.timeSeconds === null || second?.timeSeconds === undefined ? '' : String(second.timeSeconds),
@@ -100,11 +115,16 @@ export const mapPersistedRuns = (runs: PersistedRun[]): Run[] => runs.map((run) 
       boi3Nt: third?.isNt ?? false,
     },
     totalTime: run.totalTime === null ? null : Number(run.totalTime),
-    // A coluna averageTime tem 2 casas (arredonda); a média exibida e classificada vem do total, que é exato.
-    mediaFinal: run.totalTime === null || run.isNt ? null : Number(run.totalTime) / Math.min(3, Math.max(1, run.numberOfBulls)),
+    mediaFinal: media,
     isNt: run.isNt,
+    ...(isFinal ? {
+      etapa: 'FINAL' as const,
+      classificatoriaId: run.qualifyingRunId ?? undefined,
+      mediaClassificatoria: qualifyingAverage,
+      resultadoFinal: media === null || qualifyingAverage === null ? null : finalResult(qualifyingAverage, media),
+    } : {}),
   };
-});
+}
 
 const statusLabels: Record<DbEventStatus, EventSummary['status']> = {
   DRAFT: 'ABERTA',

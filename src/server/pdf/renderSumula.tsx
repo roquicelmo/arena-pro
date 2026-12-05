@@ -4,6 +4,7 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { groupSumulaByAthlete, paginateByAthlete, paginateSumula, type SumulaRole, type SumulaRun } from '../../lib/sumula';
 import { SumulaAtletaDocument } from './SumulaAtletaDocument';
 import { SumulaDocument, type SumulaDocumentProps } from './SumulaDocument';
+import { FinalistasDocument, type FinalistasDocumentProps } from './FinalistasDocument';
 
 const generatedAt = () =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -30,6 +31,12 @@ export async function renderSumulaAtletaResponse(
   const buffer = await renderToBuffer(
     <SumulaAtletaDocument role={input.role} title={input.title} details={input.details} version={input.version} pages={pages} generatedAt={generatedAt()} />,
   );
+  return pdfResponse(buffer, filename);
+}
+
+/** PDF dos finalistas da final. */
+export async function renderFinalistasResponse(input: Omit<FinalistasDocumentProps, 'generatedAt'>, filename: string): Promise<Response> {
+  const buffer = await renderToBuffer(<FinalistasDocument {...input} generatedAt={generatedAt()} />);
   return pdfResponse(buffer, filename);
 }
 

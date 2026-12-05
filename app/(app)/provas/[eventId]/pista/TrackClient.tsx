@@ -8,6 +8,7 @@ import { toast, useConfirm } from '../../../../../src/components/ui';
 import { apiRequest, SessionExpiredError } from '../../../../../src/lib/apiClient';
 import type { Run } from '../../../../../src/types/roping';
 import { calculateRunTotal } from '../../../../../src/utils/drawAlgorithm';
+import { finalResult, isFinalRun } from '../../../../../src/lib/final';
 import { trackSave, useFreshServerData } from '../useFreshServerData';
 
 interface TrackClientProps {
@@ -40,7 +41,10 @@ const withTime = (run: Run, boi: Bull, value: string, isNt?: boolean): Run => {
   }
   const candidate: Run = { ...run, times };
   const { totalTime, mediaFinal, isNt: runNt } = calculateRunTotal(candidate);
-  return { ...candidate, totalTime, mediaFinal, isNt: runNt };
+  const next = { ...candidate, totalTime, mediaFinal, isNt: runNt };
+  if (!isFinalRun(run)) return next;
+  const q = run.mediaClassificatoria;
+  return { ...next, resultadoFinal: mediaFinal === null || mediaFinal === undefined || q === null || q === undefined ? null : finalResult(q, mediaFinal) };
 };
 
 const hasAnyTime = (run: Run) =>
@@ -188,9 +192,12 @@ export function TrackClient({ runs: initialRuns, locked = false }: TrackClientPr
   };
 
   const onClearAllTimes = async () => {
+    // Com a classificatória fechada, só a final é editável (o servidor recusa o resto).
+    const closed = runsRef.current.some(isFinalRun);
+    const editable = (run: Run) => !closed || isFinalRun(run);
     const confirmed = await confirm({
-      title: 'Limpar todos os tempos?',
-      description: 'Os tempos e NTs lançados nesta prova serão apagados.',
+      title: closed ? 'Limpar os tempos da final?' : 'Limpar todos os tempos?',
+      description: closed ? 'Os tempos e NTs lançados na final serão apagados. A classificatória fica como está.' : 'Os tempos e NTs lançados nesta prova serão apagados.',
       confirmLabel: 'Limpar tempos',
       cancelLabel: 'Manter tempos',
       tone: 'danger',
@@ -201,13 +208,14 @@ export function TrackClient({ runs: initialRuns, locked = false }: TrackClientPr
     pendingSaves.current.clear();
     setUnsaved((count) => Math.max(0, count - dropped));
 
-    const withTimes = runsRef.current.filter(hasAnyTime);
-    const cleared = runsRef.current.map((run) => ({
+    const withTimes = runsRef.current.filter((run) => editable(run) && hasAnyTime(run));
+    const cleared = runsRef.current.map((run) => (!editable(run) ? run : {
       ...run,
       times: { boi1: '', boi2: '', boi3: '', boi1Nt: false, boi2Nt: false, boi3Nt: false },
       totalTime: null,
       mediaFinal: null,
       isNt: false,
+      ...(isFinalRun(run) ? { resultadoFinal: null } : {}),
     }));
     runsRef.current = cleared;
     setRuns(cleared);
