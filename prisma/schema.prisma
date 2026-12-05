@@ -41,6 +41,11 @@ enum DrawStatus {
   ARCHIVED
 }
 
+enum RunStage {
+  QUALIFYING
+  FINAL
+}
+
 enum RunStatus {
   PENDING
   IN_PROGRESS
@@ -243,16 +248,20 @@ model EventRegistration {
 }
 
 model Draw {
-  id            String     @id @default(cuid())
-  eventId       String
-  version       Int        @default(1)
-  status        DrawStatus @default(DRAFT)
-  configuration Json
-  generatedById String?
-  generatedAt   DateTime?
-  publishedAt   DateTime?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id                 String     @id @default(cuid())
+  eventId            String
+  version            Int        @default(1)
+  status             DrawStatus @default(DRAFT)
+  configuration      Json
+  generatedById      String?
+  generatedAt        DateTime?
+  publishedAt        DateTime?
+  /// Classificatória fechada: as corridas da final existem e os tempos da classificatória travam.
+  qualifyingClosedAt DateTime?
+  /// Tempo de corte opcional (média máxima para ir à final).
+  finalCutTime       Decimal?   @db.Decimal(8, 3)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   runs  Run[]
@@ -278,13 +287,18 @@ model Run {
   totalTime        Decimal?  @db.Decimal(8, 2)
   averageTime      Decimal?  @db.Decimal(8, 2)
   isNt             Boolean   @default(false)
+  stage            RunStage  @default(QUALIFYING)
+  /// Na final: a corrida da classificatória que deu a vaga (uma final por corrida).
+  qualifyingRunId  String?   @unique
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  draw        Draw      @relation(fields: [drawId], references: [id], onDelete: Cascade)
-  headAthlete Athlete   @relation("HeadAthlete", fields: [headAthleteId], references: [id])
-  heelAthlete Athlete   @relation("HeelAthlete", fields: [heelAthleteId], references: [id])
-  times       RunTime[]
+  draw          Draw      @relation(fields: [drawId], references: [id], onDelete: Cascade)
+  qualifyingRun Run?      @relation("FinalOfRun", fields: [qualifyingRunId], references: [id], onDelete: Cascade)
+  finalRun      Run?      @relation("FinalOfRun")
+  headAthlete   Athlete   @relation("HeadAthlete", fields: [headAthleteId], references: [id])
+  heelAthlete   Athlete   @relation("HeelAthlete", fields: [heelAthleteId], references: [id])
+  times         RunTime[]
 
   @@unique([drawId, runNumber])
   @@index([drawId, battery, runNumber])

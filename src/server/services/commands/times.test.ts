@@ -15,7 +15,7 @@ vi.mock('../../prisma', () => ({ prisma }));
 import { recordTime } from './times';
 
 const user = { id: 'u1', role: 'USER' };
-const run = { id: 'r1', numberOfBulls: 2, drawId: 'd2', draw: { eventId: 'e1' } };
+const run = { id: 'r1', numberOfBulls: 2, drawId: 'd2', stage: 'QUALIFYING', draw: { eventId: 'e1' } };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -27,6 +27,15 @@ beforeEach(() => {
 });
 
 describe('recordTime', () => {
+  it('classificatória fechada: tempo da classificatória = 409; da final grava', async () => {
+    tx.draw.findFirst.mockResolvedValue({ id: 'd2', qualifyingClosedAt: new Date() });
+    await expect(recordTime(user, 'r1', { bullNumber: 1, timeSeconds: 8, isNt: false })).rejects.toMatchObject({ status: 409 });
+    expect(tx.runTime.upsert).not.toHaveBeenCalled();
+    prisma.run.findFirst.mockResolvedValue({ ...run, numberOfBulls: 1, stage: 'FINAL' });
+    await recordTime(user, 'r1', { bullNumber: 1, timeSeconds: 8, isNt: false });
+    expect(tx.runTime.upsert).toHaveBeenCalled();
+  });
+
   it('User grava na própria prova: escopo pelo criador, trava e recálculo', async () => {
     await recordTime(user, 'r1', { bullNumber: 1, timeSeconds: 8.12, isNt: false });
     expect(prisma.run.findFirst.mock.calls[0][0].where).toEqual({ id: 'r1', draw: { event: { createdById: 'u1' } } });

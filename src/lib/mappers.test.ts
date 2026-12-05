@@ -34,6 +34,17 @@ describe('mappers', () => {
     expect(nt.mediaFinal).toBeNull();
   });
 
+  it('corrida da final traz a média da classificatória e o resultado', () => {
+    const qualifying = persistedRunFixture({ id: 'q', numberOfBulls: 2, totalTime: '19.35' });
+    const final = persistedRunFixture({ id: 'f', runNumber: 9, numberOfBulls: 1, totalTime: '8.32', stage: 'FINAL', qualifyingRunId: 'q' });
+    const [q, f] = mapPersistedRuns([qualifying, final]);
+    expect(q.etapa).toBeUndefined();
+    expect(f).toMatchObject({ etapa: 'FINAL', classificatoriaId: 'q', mediaClassificatoria: 9.675, faseLabel: 'Final', bateriaLabel: 'Final' });
+    expect(f.resultadoFinal).toBeCloseTo(8.9975);
+    const [, pending] = mapPersistedRuns([qualifying, { ...final, totalTime: null }]);
+    expect(pending.resultadoFinal).toBeNull();
+  });
+
   it('escolhe o handicap pelo papel', () => {
     expect(toCompetitor(athleteFixture({ headHandicap: '3.5', heelHandicap: '2' }), 'heel').handicap).toBe(2);
     expect(toCompetitor(athleteFixture({ headHandicap: '3.5', heelHandicap: '2' })).handicap).toBe(3.5);

@@ -3,6 +3,7 @@ import type { Run } from '../../types/roping';
 import { currentRunId, isRunDone, trackStats } from '../../lib/currentRun';
 import { StatTile } from '../ui';
 import { formatTime as fmt } from '../../lib/average';
+import { isFinalRun, rankFinal, timeToBeat } from '../../lib/final';
 
 const hc = (n: number) => n.toFixed(1).replace('.', ',');
 
@@ -25,6 +26,10 @@ export function AnnouncerBoard({ eventId, runs }: { eventId: string; runs: Run[]
   const upcoming = index >= 0 ? sorted.slice(index + 1, index + 6) : [];
   const done = sorted.filter(isRunDone).slice(-5).reverse();
   const stats = trackStats(sorted);
+  const leader = rankFinal(sorted.filter(isFinalRun)).ranked[0]?.run ?? null;
+  const target = current && isFinalRun(current) && leader?.resultadoFinal != null && current.mediaClassificatoria != null
+    ? timeToBeat(leader.resultadoFinal, current.mediaClassificatoria)
+    : null;
 
   return (
     <div className="grid gap-4">
@@ -34,9 +39,20 @@ export function AnnouncerBoard({ eventId, runs }: { eventId: string; runs: Run[]
             <div className="shrink-0">
               <p className="font-display text-sm font-bold uppercase tracking-widest text-accent-ink">Corrida atual</p>
               <p className="font-display text-7xl font-bold leading-none text-ink-strong">{current.numero}</p>
-              <p className="text-sm text-ink-muted">Bateria {current.bateria} · {current.cruzamento} · {current.bois} {current.bois === 1 ? 'boi' : 'bois'}</p>
+              <p className="text-sm text-ink-muted">
+                {isFinalRun(current) ? 'Final · 1 boi' : `Bateria ${current.bateria} · ${current.cruzamento} · ${current.bois} ${current.bois === 1 ? 'boi' : 'bois'}`}
+              </p>
             </div>
             <Pair run={current} size="lg" />
+            {isFinalRun(current) && (
+              <dl className="grid shrink-0 grid-cols-2 gap-4 sm:ml-auto sm:text-right" aria-label="Final">
+                <div><dt className="text-xs font-bold uppercase tracking-widest text-ink-muted">Média</dt><dd className="font-display text-3xl font-bold tabular-nums text-ink-strong">{fmt(current.mediaClassificatoria)}</dd></div>
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-widest text-ink-muted">Tempo para bater</dt>
+                  <dd className="font-display text-3xl font-bold tabular-nums text-accent-ink">{target === null ? '—' : target > 0 ? fmt(target) : 'Impossível'}</dd>
+                </div>
+              </dl>
+            )}
           </div>
         ) : (
           <p className="font-display text-2xl font-bold uppercase text-ink-strong">Todas as corridas foram concluídas.</p>
@@ -44,10 +60,12 @@ export function AnnouncerBoard({ eventId, runs }: { eventId: string; runs: Run[]
       </section>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Andamento">
-        <StatTile label="Concluídas" value={stats.completed} hint={`de ${runs.length}`} />
+        <StatTile label={stats.final ? 'Final concluídas' : 'Concluídas'} value={stats.completed} hint={`de ${stats.total}`} />
         <StatTile label="NT" value={stats.nt} />
         <StatTile label="Restantes" value={stats.remaining} />
-        <StatTile label="Melhor média" value={stats.best === null ? '—' : fmt(stats.best)} />
+        {stats.final
+          ? <StatTile label="Líder" value={leader ? fmt(leader.resultadoFinal) : '—'} hint={leader ? `${leader.cabeceiro.nome} × ${leader.pezeiro.nome}` : 'Ninguém correu ainda'} />
+          : <StatTile label="Melhor média" value={stats.best === null ? '—' : fmt(stats.best)} />}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -68,7 +86,10 @@ export function AnnouncerBoard({ eventId, runs }: { eventId: string; runs: Run[]
             {done.map((run) => (
               <li key={run.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2">
                 <span className="font-display text-2xl font-bold text-ink-strong">{run.numero}</span><Pair run={run} />
-                <span className="text-right font-display text-xl font-bold tabular-nums text-accent-ink">{run.isNt ? 'NT' : fmt(run.mediaFinal)}</span>
+                <span className="text-right font-display text-xl font-bold tabular-nums text-accent-ink">
+                  {run.isNt ? 'NT' : fmt(isFinalRun(run) ? run.resultadoFinal : run.mediaFinal)}
+                  {isFinalRun(run) && !run.isNt && <span className="block text-xs font-normal text-ink-muted">final {fmt(run.mediaFinal)}</span>}
+                </span>
               </li>
             ))}
             {!done.length && <li className="px-4 py-4 text-sm text-ink-muted">Nenhuma corrida concluída ainda.</li>}

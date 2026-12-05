@@ -55,6 +55,10 @@ export interface Run {
   totalTime?: number | null; // Soma dos tempos dos bois permitidos
   mediaFinal?: number | null; // Média final: (Tempo1 + ... + TempoX) / X (menor média = melhor classificação)
   isNt?: boolean; // Se tomou NT em algum boi válido
+  etapa?: 'CLASSIFICATORIA' | 'FINAL'; // Ausente = classificatória
+  classificatoriaId?: string; // Na final: corrida da classificatória que deu a vaga
+  mediaClassificatoria?: number | null; // Na final: média da corrida da classificatória
+  resultadoFinal?: number | null; // Na final: (média da classificatória + tempo da final) ÷ 2
 }
 
 export type WizardStep = 1 | 2 | 3 | 4;
