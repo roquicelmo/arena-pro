@@ -12,6 +12,16 @@ export function calculateBois(shc: number): 1 | 2 | 3 {
 
 export const GROUP_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
+/** Cópia embaralhada (Fisher–Yates). `random` devolve um número em [0, 1). */
+export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export interface GroupedCompetitors {
   cabeceirosByGroup: Record<string, Competitor[]>;
   pezeirosByGroup: Record<string, Competitor[]>;
@@ -276,17 +286,29 @@ export function schedulePhaseWithBacktracking(
 export function executeGroupCrossDraw(
   cabeceiros: Competitor[],
   pezeiros: Competitor[],
-  config: DrawConfig
+  config: DrawConfig,
+  random: () => number = Math.random
 ): {
   runs: Run[];
   grouped: GroupedCompetitors;
 } {
-  const grouped = assignCompetitorsToGroups(
-    cabeceiros,
-    pezeiros,
+  // Sorteio de verdade: embaralha antes de dividir os grupos (o equilíbrio por
+  // handicap ordena de forma estável, então empates também variam) e a ordem
+  // dentro de cada grupo. Sem isso, refazer com as mesmas inscrições repetia
+  // exatamente as mesmas duplas na mesma ordem.
+  const assigned = assignCompetitorsToGroups(
+    shuffle(cabeceiros, random),
+    shuffle(pezeiros, random),
     config.numGroups,
     config.balanceGroups
   );
+  const shuffleGroups = (byGroup: Record<string, Competitor[]>) =>
+    Object.fromEntries(Object.entries(byGroup).map(([letter, members]) => [letter, shuffle(members, random)]));
+  const grouped: GroupedCompetitors = {
+    groupLetters: assigned.groupLetters,
+    cabeceirosByGroup: shuffleGroups(assigned.cabeceirosByGroup),
+    pezeirosByGroup: shuffleGroups(assigned.pezeirosByGroup),
+  };
 
   const { groupLetters, cabeceirosByGroup, pezeirosByGroup } = grouped;
   const K = groupLetters.length;
