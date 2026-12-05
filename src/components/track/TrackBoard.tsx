@@ -9,6 +9,7 @@ import { Button, Input, Select, StatTile, toast } from '../ui';
 import { TrackHeader, TrackRow } from './TrackRow';
 import { downloadTrackWorkbook } from '../../lib/trackExport';
 import { trackTimesWidth } from './trackGrid';
+import { formatTime } from '../../lib/average';
 
 type Bull = 1 | 2 | 3;
 
@@ -67,7 +68,7 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
         <StatTile label="Concluídas" value={stats.completed} hint={`de ${runs.length} corridas`} />
         <StatTile label="NT" value={stats.nt} hint="Eliminadas" />
         <StatTile label="Restantes" value={stats.remaining} hint="Sem tempo completo" />
-        <StatTile label="Melhor média" value={stats.best === null ? '—' : stats.best.toFixed(2).replace('.', ',')} hint="Menor é melhor" />
+        <StatTile label="Melhor média" value={stats.best === null ? '—' : formatTime(stats.best)} hint="Menor é melhor" />
       </section>
 
       <div className="flex flex-col gap-3 rounded-ui border border-line bg-surface p-3 md:flex-row md:items-end">
