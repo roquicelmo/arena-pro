@@ -101,7 +101,7 @@ export function TrackBoard({ runs, locked = false, onUpdateTime, onClearAllTimes
             <h2 className="bg-nav px-3 py-2 font-display text-base font-bold uppercase tracking-wide text-ink-strong">
               {b === finalBattery ? 'Final · 1 boi, da menor para a maior média' : `Bateria ${b}${crosses.length === 1 ? ` · ${crosses[0]}` : ''}`}
             </h2>
-            <TrackHeader maxBulls={maxBulls} />
+            <TrackHeader maxBulls={maxBulls} final={b === finalBattery} />
             <ol className="divide-y divide-line">
               {items.map((run) => <TrackRow key={run.id} run={run} current={run.id === current} disabled={locked || (closed && !isFinalRun(run))} maxBulls={maxBulls} onUpdateTime={onUpdateTime} />)}
             </ol>

@@ -55,18 +55,32 @@ export function TrackRow({ run, current, disabled, maxBulls = run.bois, onUpdate
         ))}
         {Array.from({ length: Math.max(0, maxBulls - bulls.length) }, (_, i) => <span key={`vaga-${i}`} aria-hidden="true" className="hidden lg:block" />)}
       </span>
-      <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
-        <span className="text-ink-muted lg:hidden">Total </span><span className="font-display text-lg font-bold tabular-nums text-ink-strong">{run.isNt ? 'NT' : fmt(run.totalTime)}</span>
-      </span>
-      <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
-        <span className="text-ink-muted lg:hidden">Média </span><span className="font-display text-lg font-bold tabular-nums text-accent-ink">{run.isNt ? '—' : fmt(run.mediaFinal)}</span>
-      </span>
+      {run.etapa === 'FINAL' ? (
+        <>
+          {/* Final (1 boi): total = média = tempo; o que importa é a média da classificatória e o resultado. */}
+          <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
+            <span className="text-ink-muted lg:hidden">Média classificatória </span><span className="font-display text-lg font-bold tabular-nums text-ink-strong">{fmt(run.mediaClassificatoria)}</span>
+          </span>
+          <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
+            <span className="text-ink-muted lg:hidden">Resultado </span><span className="font-display text-lg font-bold tabular-nums text-accent-ink">{run.isNt ? 'NT' : fmt(run.resultadoFinal)}</span>
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
+            <span className="text-ink-muted lg:hidden">Total </span><span className="font-display text-lg font-bold tabular-nums text-ink-strong">{run.isNt ? 'NT' : fmt(run.totalTime)}</span>
+          </span>
+          <span className="col-start-2 text-sm lg:col-start-auto lg:text-right">
+            <span className="text-ink-muted lg:hidden">Média </span><span className="font-display text-lg font-bold tabular-nums text-accent-ink">{run.isNt ? '—' : fmt(run.mediaFinal)}</span>
+          </span>
+        </>
+      )}
     </li>
   );
 }
 
 /** Cabeçalho das colunas da pista (só no desktop, onde as colunas existem). */
-export function TrackHeader({ maxBulls }: { maxBulls: number }) {
+export function TrackHeader({ maxBulls, final = false }: { maxBulls: number; final?: boolean }) {
   return (
     <div
       aria-hidden="true"
@@ -79,8 +93,8 @@ export function TrackHeader({ maxBulls }: { maxBulls: number }) {
       <span className={TRACK_BULLS}>
         {Array.from({ length: maxBulls }, (_, i) => <span key={i}>Boi {i + 1}</span>)}
       </span>
-      <span className="text-right">Total</span>
-      <span className="text-right">Média</span>
+      <span className="text-right">{final ? 'Média class.' : 'Total'}</span>
+      <span className="text-right">{final ? 'Resultado' : 'Média'}</span>
     </div>
   );
 }

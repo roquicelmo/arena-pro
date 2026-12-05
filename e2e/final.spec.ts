@@ -69,6 +69,10 @@ test('fechar a classificatória monta a final, com tempo para bater e PDF dos fi
   await page.goto(`${base}/final`);
   await expect(page.getByRole('textbox', { name: /^Tempo boi 1 da corrida 1$/ })).toHaveCount(0);
   await fillRun(page, firstFinal, '7');
+  // Linha da final: média da classificatória (8) e resultado (8 + 7) ÷ 2 = 7,5.
+  const finalRow = page.locator(`#corrida-${firstFinal}`);
+  await expect(finalRow).toContainText('8,00');
+  await expect(finalRow).toContainText('7,50');
 
   // Locução: líder com (8 + 7) ÷ 2 = 7,5; a próxima (média 10) precisa de 2 × 7,5 − 10 = 5.
   await page.goto(`${base}/locucao`);
