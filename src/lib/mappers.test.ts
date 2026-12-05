@@ -27,6 +27,13 @@ describe('mappers', () => {
     expect(run.faseLabel).toBe('Fase 1: Cabeceiros A × Pezeiros B');
   });
 
+  it('média vem do total exato, não da coluna arredondada', () => {
+    const [run] = mapPersistedRuns([persistedRunFixture({ numberOfBulls: 2, totalTime: '19.35', averageTime: '9.68' })]);
+    expect(run.mediaFinal).toBe(9.675);
+    const [nt] = mapPersistedRuns([persistedRunFixture({ totalTime: null, isNt: true })]);
+    expect(nt.mediaFinal).toBeNull();
+  });
+
   it('escolhe o handicap pelo papel', () => {
     expect(toCompetitor(athleteFixture({ headHandicap: '3.5', heelHandicap: '2' }), 'heel').handicap).toBe(2);
     expect(toCompetitor(athleteFixture({ headHandicap: '3.5', heelHandicap: '2' })).handicap).toBe(3.5);

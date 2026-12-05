@@ -2,9 +2,9 @@ import Link from 'next/link';
 import type { Run } from '../../types/roping';
 import { currentRunId, isRunDone, trackStats } from '../../lib/currentRun';
 import { StatTile } from '../ui';
+import { formatTime as fmt } from '../../lib/average';
 
 const hc = (n: number) => n.toFixed(1).replace('.', ',');
-const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toFixed(2).replace('.', ','));
 
 function Pair({ run, size = 'sm' }: { run: Run; size?: 'sm' | 'lg' }) {
   const name = size === 'lg' ? 'font-display text-3xl font-bold uppercase leading-tight sm:text-5xl' : 'font-semibold';

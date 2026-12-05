@@ -5,8 +5,8 @@ import type { EventSummary } from '../../types/events';
 import type { Run } from '../../types/roping';
 import { rankRuns } from '../../lib/ranking';
 import { Badge, Button, cn } from '../ui';
+import { formatTime as fmt } from '../../lib/average';
 
-const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toFixed(2).replace('.', ','));
 
 interface Props {
   event: EventSummary;

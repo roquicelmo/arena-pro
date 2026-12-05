@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Competitor, DrawConfig } from '../types/roping';
-import { executeGroupCrossDraw, shuffle } from './drawAlgorithm';
+import { calculateRunTotal, executeGroupCrossDraw, shuffle } from './drawAlgorithm';
 
 /** Gerador determinístico (mulberry32) para testar o sorteio com semente fixa. */
 const seeded = (seed: number) => () => {
@@ -56,5 +56,20 @@ describe('executeGroupCrossDraw', () => {
       const { runs } = executeGroupCrossDraw([...cabs, both], [...pezs, both], config, seeded(seed));
       expect(runs.filter((r) => r.cabeceiro.id === r.pezeiro.id)).toEqual([]);
     }
+  });
+});
+
+describe('calculateRunTotal', () => {
+  const base = { bois: 1, times: { boi1: '', boi2: '', boi3: '', boi1Nt: false, boi2Nt: false, boi3Nt: false } };
+  it('lê o tempo digitado com vírgula (9,68 não vira 9)', () => {
+    const r = calculateRunTotal({ ...base, times: { ...base.times, boi1: '9,68' } } as never);
+    expect(r.mediaFinal).toBe(9.68);
+  });
+  it('não arredonda a média', () => {
+    const two = calculateRunTotal({ ...base, bois: 2, times: { ...base.times, boi1: '9,68', boi2: '9,67' } } as never);
+    expect(two).toMatchObject({ totalTime: 19.35, mediaFinal: 9.675 });
+    const three = calculateRunTotal({ ...base, bois: 3, times: { ...base.times, boi1: '8,12', boi2: '9,01', boi3: '7,49' } } as never);
+    expect(three.totalTime).toBe(24.62);
+    expect(three.mediaFinal).toBeCloseTo(8.2066666, 6);
   });
 });

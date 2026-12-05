@@ -1,4 +1,5 @@
 import type { Competitor, DrawConfig, Run, BatteryMode } from '../types/roping.js';
+import { parseTime } from '../lib/average';
 
 export function calculateBois(shc: number): 1 | 2 | 3 {
   // Regra de Exibição dos Bois:
@@ -615,12 +616,11 @@ export function calculateRunTotal(run: Run): {
   if (times.boi1Nt) {
     return { totalTime: null, mediaFinal: null, isNt: true };
   }
-  const t1 = times.boi1 && times.boi1.trim() !== '' ? parseFloat(times.boi1) : null;
+  const t1 = parseTime(times.boi1);
 
   if (bois === 1) {
     if (t1 !== null && !isNaN(t1)) {
-      const val = Number(t1.toFixed(2));
-      return { totalTime: val, mediaFinal: val, isNt: false };
+      return { totalTime: t1, mediaFinal: t1, isNt: false };
     }
     return { totalTime: null, mediaFinal: null, isNt: false };
   }
@@ -629,12 +629,13 @@ export function calculateRunTotal(run: Run): {
   if (times.boi2Nt) {
     return { totalTime: null, mediaFinal: null, isNt: true };
   }
-  const t2 = times.boi2 && times.boi2.trim() !== '' ? parseFloat(times.boi2) : null;
+  const t2 = parseTime(times.boi2);
 
   if (bois === 2) {
     if (t1 !== null && t2 !== null && !isNaN(t1) && !isNaN(t2)) {
+      // toFixed(2) no total só limpa o ruído de ponto flutuante (tempos têm 2 casas); a média não é arredondada.
       const sum = Number((t1 + t2).toFixed(2));
-      const media = Number(((t1 + t2) / 2).toFixed(2));
+      const media = sum / 2;
       return { totalTime: sum, mediaFinal: media, isNt: false };
     }
     return { totalTime: null, mediaFinal: null, isNt: false };
@@ -644,11 +645,11 @@ export function calculateRunTotal(run: Run): {
   if (times.boi3Nt) {
     return { totalTime: null, mediaFinal: null, isNt: true };
   }
-  const t3 = times.boi3 && times.boi3.trim() !== '' ? parseFloat(times.boi3) : null;
+  const t3 = parseTime(times.boi3);
 
   if (t1 !== null && t2 !== null && t3 !== null && !isNaN(t1) && !isNaN(t2) && !isNaN(t3)) {
     const sum = Number((t1 + t2 + t3).toFixed(2));
-    const media = Number(((t1 + t2 + t3) / 3).toFixed(2));
+    const media = sum / 3;
     return { totalTime: sum, mediaFinal: media, isNt: false };
   }
   return { totalTime: null, mediaFinal: null, isNt: false };
